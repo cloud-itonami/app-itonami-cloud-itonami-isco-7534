@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isco-7534
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.upholsteryworkshopschedulinglogistics.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isco-7534")
+  (:iri-base "https://itonami.cloud/ns/upholstery-workshop-scheduling-logistics#")
+
+  (class :upholstery-workshop-scheduling-logistics/WorkshopCrew
+    (:extends [:kotoba/Resource])
+    (:implements [:upholstery-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :upholstery-workshop-scheduling-logistics/entityId)
+    (:required [:upholstery-workshop-scheduling-logistics/entityId :upholstery-workshop-scheduling-logistics/crewName :upholstery-workshop-scheduling-logistics/memberCount :upholstery-workshop-scheduling-logistics/activeStatus :upholstery-workshop-scheduling-logistics/lastRosterUpdate])
+    (:invariant "A WorkshopCrew must have at least one active WorkshopTask assigned; memberCount must equal the count of linked crew members.")
+    (:meaning "Aggregate root for crew membership and task assignment integrity"))
+
+  (class :upholstery-workshop-scheduling-logistics/WorkshopTask
+    (:extends [:kotoba/Resource])
+    (:implements [:upholstery-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :upholstery-workshop-scheduling-logistics/entityId)
+    (:required [:upholstery-workshop-scheduling-logistics/entityId :upholstery-workshop-scheduling-logistics/taskTitle :upholstery-workshop-scheduling-logistics/estimatedHours :upholstery-workshop-scheduling-logistics/hazardLevel :upholstery-workshop-scheduling-logistics/completionTimestamp])
+    (:invariant "No WorkshopTask may remain in active status if a linked HazardReport with severityScore > 0.7 and resolvedFlag = false exists.")
+    (:meaning "Safety governance invariant enforced by the governor actor"))
+
+  (class :upholstery-workshop-scheduling-logistics/SupplyOrder
+    (:extends [:kotoba/Resource])
+    (:implements [:upholstery-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :upholstery-workshop-scheduling-logistics/entityId)
+    (:required [:upholstery-workshop-scheduling-logistics/entityId :upholstery-workshop-scheduling-logistics/materialCategory :upholstery-workshop-scheduling-logistics/quantityOrdered :upholstery-workshop-scheduling-logistics/deliveryStatus :upholstery-workshop-scheduling-logistics/orderPlacedAt])
+    (:invariant "Every WorkshopTask with estimatedHours > 0 must have at least one linked SupplyOrder with deliveryStatus in [confirmed, shipped].")
+    (:meaning "Logistics coordination invariant for material availability"))
+
+  (class :upholstery-workshop-scheduling-logistics/HazardReport
+    (:extends [:kotoba/Resource])
+    (:implements [:upholstery-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :upholstery-workshop-scheduling-logistics/entityId)
+    (:required [:upholstery-workshop-scheduling-logistics/entityId :upholstery-workshop-scheduling-logistics/hazardType :upholstery-workshop-scheduling-logistics/severityScore :upholstery-workshop-scheduling-logistics/reportedAt :upholstery-workshop-scheduling-logistics/resolvedFlag])
+    (:invariant "A CraftContinuityRecord must reference a mentorId and menteeId that both belong to the same WorkshopCrew aggregate.")
+    (:meaning "Craft-knowledge preservation invariant"))
+
+  (class :upholstery-workshop-scheduling-logistics/CraftContinuityRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:upholstery-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :upholstery-workshop-scheduling-logistics/entityId)
+    (:required [:upholstery-workshop-scheduling-logistics/entityId :upholstery-workshop-scheduling-logistics/skillCategory :upholstery-workshop-scheduling-logistics/mentorId :upholstery-workshop-scheduling-logistics/menteeId :upholstery-workshop-scheduling-logistics/lastSessionAt])
+    (:invariant "Any ActionType targeting WorkshopTask or SupplyOrder must be blocked if a linked GovernorPolicy with enforcementLevel = hard-stop and isActi")
+    (:meaning "Governor-gated policy enforcement invariant"))
+
+  (class :upholstery-workshop-scheduling-logistics/GovernorPolicy
+    (:extends [:kotoba/Resource])
+    (:implements [:upholstery-workshop-scheduling-logistics/DomainGovernedArtifact])
+    (:primary-key :upholstery-workshop-scheduling-logistics/entityId)
+    (:required [:upholstery-workshop-scheduling-logistics/entityId :upholstery-workshop-scheduling-logistics/policyName :upholstery-workshop-scheduling-logistics/enforcementLevel :upholstery-workshop-scheduling-logistics/isActive :upholstery-workshop-scheduling-logistics/lastModifiedAt])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A governance policy enforced by the UpholCoordGovernor to gate actor actions and ensure compliance."))
+
+  (relation :upholstery-workshop-scheduling-logistics/crewAssignedTasks
+    (:from :upholstery-workshop-scheduling-logistics/WorkshopCrew)
+    (:to :upholstery-workshop-scheduling-logistics/WorkshopTask)
+    (:foreign-key :upholstery-workshop-scheduling-logistics/entityId))
+
+  (relation :upholstery-workshop-scheduling-logistics/taskRequiresSupply
+    (:from :upholstery-workshop-scheduling-logistics/WorkshopTask)
+    (:to :upholstery-workshop-scheduling-logistics/SupplyOrder)
+    (:foreign-key :upholstery-workshop-scheduling-logistics/entityId))
+
+  (relation :upholstery-workshop-scheduling-logistics/hazardLinkedToTask
+    (:from :upholstery-workshop-scheduling-logistics/HazardReport)
+    (:to :upholstery-workshop-scheduling-logistics/WorkshopTask)
+    (:foreign-key :upholstery-workshop-scheduling-logistics/entityId))
+
+  (relation :upholstery-workshop-scheduling-logistics/mentorshipBetweenCrew
+    (:from :upholstery-workshop-scheduling-logistics/CraftContinuityRecord)
+    (:to :upholstery-workshop-scheduling-logistics/WorkshopCrew)
+    (:foreign-key :upholstery-workshop-scheduling-logistics/entityId))
+
+  (relation :upholstery-workshop-scheduling-logistics/policyGovernsCrew
+    (:from :upholstery-workshop-scheduling-logistics/GovernorPolicy)
+    (:to :upholstery-workshop-scheduling-logistics/WorkshopCrew)
+    (:foreign-key :upholstery-workshop-scheduling-logistics/entityId))
+
+  (action :upholstery-workshop-scheduling-logistics/assign-task-to-crew
+    (:target :upholstery-workshop-scheduling-logistics/WorkshopTask)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Assigns a workshop task to a specific crew and updates the task's scheduling status."))
+
+  (action :upholstery-workshop-scheduling-logistics/file-hazard-report
+    (:target :upholstery-workshop-scheduling-logistics/HazardReport)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates a new hazard report for a hand-tool or material-handling incident and links it to the relevant task."))
+
+  (action :upholstery-workshop-scheduling-logistics/approve-supply-order
+    (:target :upholstery-workshop-scheduling-logistics/SupplyOrder)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Approves a pending supply order and transitions its delivery status to confirmed."))
+
+  (action :upholstery-workshop-scheduling-logistics/record-mentorship-session
+    (:target :upholstery-workshop-scheduling-logistics/CraftContinuityRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Logs a craft-continuity mentoring session between two crew members."))
+
+  (action :upholstery-workshop-scheduling-logistics/toggle-governor-policy
+    (:target :upholstery-workshop-scheduling-logistics/GovernorPolicy)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Enables or disables a governor policy enforcement gate."))
+
+)
