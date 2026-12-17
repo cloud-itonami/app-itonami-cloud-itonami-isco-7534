@@ -1,5 +1,5 @@
 export type $ExpectedClientVersion = '2.96.0';
-export const $osdkMetadata = { extraUserAgent: '@itonami/upholstery-workshop-scheduling-logistics-osdk/1' };
+export const $osdkMetadata = { extraUserAgent: '@itonami/isco-7534-osdk/1' };
 
 export const $ontologyRid = 'ri.ontology.main.ontology.cloud-itonami-app-itonami-cloud-itonami-isco-753-v1';
 /**
